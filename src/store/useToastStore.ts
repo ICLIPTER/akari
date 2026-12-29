@@ -1,0 +1,31 @@
+import { create } from 'zustand';
+
+export type ToastTone = 'default' | 'success' | 'info';
+
+export interface Toast {
+  id: number;
+  message: string;
+  tone: ToastTone;
+}
+
+interface ToastState {
+  toasts: Toast[];
+  push: (message: string, tone?: ToastTone) => number;
+  dismiss: (id: number) => void;
+}
+
+let nextId = 1;
+
+export const useToastStore = create<ToastState>((set) => ({
+  toasts: [],
+  push: (message, tone = 'default') => {
+    const id = nextId++;
+    set((state) => ({ toasts: [...state.toasts.slice(-2), { id, message, tone }] }));
+    return id;
+  },
+  dismiss: (id) => set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) })),
+}));
+
+export function toast(message: string, tone: ToastTone = 'default') {
+  return useToastStore.getState().push(message, tone);
+}

@@ -1,0 +1,343 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Geist Variable', 'Geist', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --breakpoint-xs: 420px;
+
+  /* Flat near-black surfaces (Miruro-style dark system) */
+  --color-ink-950: #080808;
+  --color-ink-900: #0e0e0e;
+  --color-ink-850: #0e0e0e;
+  --color-ink-800: #141414;
+  --color-ink-750: #171717;
+  --color-ink-700: #1a1a1a;
+  --color-ink-600: #242424;
+  --color-ink-500: #303030;
+
+  /* Lavender accent */
+  --color-iris-100: #ece8ff;
+  --color-iris-200: #d5ccff;
+  --color-iris-300: #c5bbff;
+  --color-iris-400: #b5a8ff;
+  --color-iris-500: #9d8cff;
+  --color-iris-600: #8775f0;
+  --color-iris-700: #6e5bd8;
+
+  /* Amber highlight */
+  --color-ember-200: #ffe4b0;
+  --color-ember-300: #f8c76a;
+  --color-ember-400: #f5b942;
+  --color-ember-500: #e3a22d;
+
+  /* Live / success green */
+  --color-mint-300: #73dd91;
+  --color-mint-400: #34c759;
+  --color-mint-500: #2aad4b;
+
+  --color-blush-400: #f472b6;
+
+  /* Neutrals */
+  --color-mist-50: #f5f5f5;
+  --color-mist-100: #e8e8e8;
+  --color-mist-200: #cfcfcf;
+  --color-mist-300: #a0a0a0;
+  --color-mist-400: #8a8a8a;
+  --color-mist-500: #696969;
+
+  --shadow-card: 0 10px 30px -18px rgb(0 0 0 / 0.9);
+  --shadow-glow: 0 8px 24px -14px rgb(181 168 255 / 0.45);
+  --shadow-ember: 0 8px 24px -14px rgb(245 185 66 / 0.4);
+
+  --animate-fade-in: fade-in 0.22s ease both;
+  --animate-fade-up: fade-up 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-scale-in: scale-in 0.14s ease-out both;
+  --animate-shimmer: shimmer 1.5s linear infinite;
+  --animate-float: float 8s ease-in-out infinite;
+  --animate-pulse-soft: pulse-soft 2.4s ease-in-out infinite;
+  --animate-marquee-dot: marquee-dot 1.6s ease-in-out infinite;
+  --animate-slide-in-left: slide-in-left 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+  @keyframes slide-in-left {
+    from {
+      opacity: 0.5;
+      transform: translateX(-100%);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes scale-in {
+    from {
+      opacity: 0;
+      transform: scale(0.97) translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-8px);
+    }
+  }
+  @keyframes pulse-soft {
+    0%,
+    100% {
+      opacity: 0.5;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  @keyframes marquee-dot {
+    0%,
+    100% {
+      transform: scale(0.7);
+      opacity: 0.4;
+    }
+    50% {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: var(--color-ink-950);
+    color: var(--color-mist-100);
+    font-family: var(--font-sans);
+    font-feature-settings: 'ss01' on, 'cv01' on;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  ::selection {
+    background: rgb(181 168 255 / 0.35);
+    color: #fff;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-iris-400);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #2a2a2a transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #2a2a2a;
+    border-radius: 999px;
+    border: 2px solid var(--color-ink-950);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #3d3d3d;
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Accent-to-white headline treatment used on hero + watch titles */
+@utility text-gradient {
+  background: linear-gradient(45deg, var(--color-iris-400) 10%, #ffffff 70%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility surface {
+  border-radius: 8px;
+  border: 1px solid rgb(245 245 245 / 0.1);
+  background-color: var(--color-ink-900);
+}
+
+@utility surface-soft {
+  border-radius: 8px;
+  border: 1px solid rgb(245 245 245 / 0.08);
+  background-color: rgb(14 14 14 / 0.7);
+}
+
+/* Miruro-style inset-stripe notice bar */
+@utility notice-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  border-radius: 8px;
+  border: 1px solid;
+  padding: 8px 12px;
+  overflow: hidden;
+}
+
+@layer components {
+  .range-akari {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 5px;
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      var(--color-iris-400) 0%,
+      var(--color-iris-300) var(--range-progress, 0%),
+      rgb(255 255 255 / 0.22) var(--range-progress, 0%)
+    );
+    cursor: pointer;
+    outline-offset: 6px;
+  }
+  .range-akari::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 13px;
+    width: 13px;
+    border-radius: 999px;
+    background: #fff;
+    border: 0;
+    box-shadow: 0 1px 6px rgb(0 0 0 / 0.6);
+    transition: transform 0.15s ease;
+  }
+  .range-akari:hover::-webkit-slider-thumb,
+  .range-akari:focus-visible::-webkit-slider-thumb {
+    transform: scale(1.2);
+  }
+  .range-akari::-moz-range-thumb {
+    height: 13px;
+    width: 13px;
+    border-radius: 999px;
+    background: #fff;
+    border: 0;
+  }
+  .range-akari--sm {
+    height: 4px;
+  }
+  .range-akari--sm::-webkit-slider-thumb {
+    height: 12px;
+    width: 12px;
+  }
+
+  .skeleton {
+    background: linear-gradient(100deg, #121212 20%, #1c1c1c 40%, #121212 60%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s linear infinite;
+  }
+
+  /* Giant day rail typography on the schedule page */
+  .schedule-day {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+  }
+}
+
+/* Native fullscreen for the custom player shell */
+.player-shell:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  aspect-ratio: auto;
+  border-radius: 0;
+  border: 0;
+}
+.player-shell:fullscreen video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.player-shell:-webkit-full-screen {
+  width: 100vw;
+  height: 100vh;
+  border-radius: 0;
+}
+
+/* Immersive "lights off" mode for the player: dims everything except elements marked with .lights-keep */
+body.lights-off .lights-dim {
+  opacity: 0.07;
+  pointer-events: none;
+  user-select: none;
+}
+.lights-dim {
+  transition: opacity 0.35s ease;
+}
+body.lights-off {
+  background: #000;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
