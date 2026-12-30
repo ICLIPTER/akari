@@ -276,16 +276,21 @@ export interface SeasonalData {
   source: DataSource;
 }
 
+/** Synchronous seasonal slice of the bundled snapshot (also used as a loading placeholder). */
+export function getSnapshotSeasonal(season: AnimeSeason, year: number): Anime[] {
+  return sortAnime(
+    ALL_ANIME.filter((anime) => anime.season === season && animeYear(anime) === year),
+    'trending',
+  );
+}
+
 export async function fetchSeasonalAnime(season: AnimeSeason, year: number, signal?: AbortSignal): Promise<SeasonalData> {
   try {
     const live = await fetchLiveSeasonal(season, year, signal);
     return { season, year, items: live.items, total: live.total, capped: live.capped, source: 'live' };
   } catch (error) {
     if (isAbortError(error)) throw error;
-    const items = sortAnime(
-      ALL_ANIME.filter((anime) => anime.season === season && animeYear(anime) === year),
-      'trending',
-    );
+    const items = getSnapshotSeasonal(season, year);
     return { season, year, items, total: items.length, capped: false, source: 'snapshot' };
   }
 }

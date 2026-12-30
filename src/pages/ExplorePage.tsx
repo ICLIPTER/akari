@@ -9,7 +9,7 @@ import { SourceNote } from '@/components/ui/SourceNote';
 import { Skeleton } from '@/components/ui/LoadingSkeleton';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useHomeData, useSeasonalAnime } from '@/hooks/useCatalog';
-import { getCurrentSeason, getYearOptions } from '@/lib/api';
+import { getCurrentSeason, getSnapshotSeasonal, getYearOptions } from '@/lib/api';
 import { seasonLabel } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { AnimeSeason } from '@/types/anime';
@@ -37,6 +37,16 @@ export default function ExplorePage() {
   const items = data?.items ?? [];
   const period = `${seasonLabel(season)} ${year}`;
 
+  // Seasonal AniList queries can be slow on a cold cache, so when the bundled snapshot already has
+  // a meaningful slice of the selected season it is shown straight away as a labelled placeholder
+  // and swapped for live data the moment it arrives.
+  const snapshotPreview = useMemo(
+    () => (isPending ? getSnapshotSeasonal(season, selectedYear) : []),
+    [isPending, season, selectedYear],
+  );
+  const showPreview = isPending && snapshotPreview.length >= 6;
+  const shown = data ? items : showPreview ? snapshotPreview : [];
+
   let countLine = `Loading ${period}…`;
   if (data) {
     if (data.source === 'snapshot') {
@@ -46,6 +56,8 @@ export default function ExplorePage() {
     } else {
       countLine = `Top ${items.length} ${period} ${items.length === 1 ? 'title' : 'titles'} · sorted by momentum`;
     }
+  } else if (showPreview) {
+    countLine = `${snapshotPreview.length} titles in ${period} · offline snapshot · loading live data…`;
   }
 
   return (
@@ -99,17 +111,19 @@ export default function ExplorePage() {
           {isFetching && !isPending ? ' · updating' : ''}
         </p>
 
-        <SourceNote
-          source={data?.source}
-          className="mt-4 max-w-2xl"
-        >
-          {data?.source === 'snapshot'
-            ? 'Live AniList is unavailable right now, so this season is showing the bundled offline snapshot (which only indexes a few seasons).'
-            : ''}
-        </SourceNote>
+        {showPreview ? (
+          <SourceNote source="snapshot" className="mt-4 max-w-2xl">
+            Loading live AniList data — showing the bundled offline snapshot for this season in the meantime.
+          </SourceNote>
+        ) : (
+          <SourceNote source={data?.source} className="mt-4 max-w-2xl">
+            Live AniList is unavailable right now, so this season is showing the bundled offline snapshot (which only
+            indexes a few seasons).
+          </SourceNote>
+        )}
       </section>
 
-      {isPending && (
+      {isPending && !showPreview && (
         <section aria-label="Loading seasonal titles" aria-busy="true" className="grid gap-5 xl:grid-cols-2">
           {Array.from({ length: 6 }, (_, index) => (
             <Skeleton key={index} className="h-[168px] rounded-lg" />
@@ -125,13 +139,16 @@ export default function ExplorePage() {
         />
       )}
 
-      {data && items.length > 0 && (
+      {shown.length > 0 && (
         <section
           aria-label={`Trending in ${period}`}
-          aria-busy={isFetching}
-          className={cn('grid gap-5 transition-opacity duration-200 xl:grid-cols-2', isFetching && 'opacity-60')}
+          aria-busy={isFetching || isPending}
+          className={cn(
+            'grid gap-5 transition-opacity duration-200 xl:grid-cols-2',
+            (isFetching || showPreview) && 'opacity-70',
+          )}
         >
-          {items.map((anime, index) => (
+          {shown.map((anime, index) => (
             <AnimeWideCard key={anime.id} anime={anime} rank={index + 1} />
           ))}
         </section>

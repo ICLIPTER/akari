@@ -9,6 +9,7 @@ import {
   CirclePlay,
   Clapperboard,
   Download,
+  ExternalLink,
   Info,
   Languages,
   Mic,
@@ -468,6 +469,16 @@ export default function WatchPage() {
   const hasDub = anime.audio.includes('dub');
   const hasSub = anime.audio.includes('sub');
 
+  // Official licensed streaming links published on AniList (one entry per provider).
+  const seenProviders = new Set<string>();
+  const streamingProviders = anime.externalLinks.filter((link) => {
+    if (link.type !== 'STREAMING' || !link.site || !/^https?:\/\//i.test(link.url)) return false;
+    const key = link.site.toLowerCase();
+    if (seenProviders.has(key)) return false;
+    seenProviders.add(key);
+    return true;
+  });
+
   const selectChevron =
     'pointer-events-none absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2 text-mist-400';
 
@@ -686,6 +697,32 @@ export default function WatchPage() {
                 browser so you can pick up later; the sample film’s own soundtrack is unchanged.
               </span>
             </p>
+
+            {streamingProviders.length > 0 && (
+              <div className="mt-3 rounded-lg border border-white/[0.07] bg-ink-800/60 px-3 py-2.5">
+                <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.14em] text-mist-400 uppercase">
+                  <ExternalLink aria-hidden="true" className="h-3.5 w-3.5" />
+                  Watch officially
+                </p>
+                <p className="mt-1 text-[11.5px] leading-relaxed text-mist-500">
+                  Akari does not host or mirror anime episodes. Stream {anime.title} on a licensed provider:
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {streamingProviders.map((link) => (
+                    <a
+                      key={`${link.site}-${link.url}`}
+                      href={link.url}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-iris-400/30 bg-iris-400/10 px-2.5 text-[12px] font-semibold text-iris-200 transition-colors hover:border-iris-400/60 hover:bg-iris-400 hover:text-ink-950"
+                    >
+                      {link.site}
+                      <ExternalLink aria-hidden="true" className="h-3 w-3" />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
         </div>
 

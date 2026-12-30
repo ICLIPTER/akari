@@ -83,7 +83,7 @@ export const PRIORITY_NORMAL = 1;
 
 const MIN_REQUEST_SPACING_MS = 2100;
 const MAX_RETRY_WAIT_MS = 10_000;
-const REQUEST_TIMEOUT_MS = 15_000;
+const REQUEST_TIMEOUT_MS = 30_000;
 
 interface QueueJob {
   priority: number;
@@ -359,46 +359,54 @@ async function requestAttempt<T>(
   let timedOut = false;
   const onAbort = () => controller.abort();
   signal?.addEventListener('abort', onAbort, { once: true });
+  // The deadline covers the whole exchange: AniList sometimes sends headers quickly and then
+  // stalls for tens of seconds while it streams the JSON body.
   const timer = setTimeout(() => {
     timedOut = true;
     controller.abort();
   }, REQUEST_TIMEOUT_MS);
+  const timeoutError = () => {
+    if (signal?.aborted) return abortError();
+    if (timedOut) return new AniListError('AniList took too long to respond.', 0);
+    return new AniListError('Could not reach AniList.', 0);
+  };
 
-  let res: Response;
   try {
-    res = await fetch(ANILIST_ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ query, variables }),
-      signal: controller.signal,
-    });
-  } catch {
-    if (signal?.aborted) throw abortError();
-    if (timedOut) throw new AniListError('AniList took too long to respond.', 0);
-    throw new AniListError('Could not reach AniList.', 0);
+    let res: Response;
+    try {
+      res = await fetch(ANILIST_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ query, variables }),
+        signal: controller.signal,
+      });
+    } catch {
+      throw timeoutError();
+    }
+
+    if (res.status === 429) return { rateLimited: true, waitMs: retryWaitMs(res.headers) };
+    if (res.status === 404) throw new AniListNotFoundError();
+
+    let json: unknown = null;
+    try {
+      json = await res.json();
+    } catch {
+      if (signal?.aborted || timedOut) throw timeoutError();
+      json = null;
+    }
+
+    if (!res.ok) {
+      throw new AniListError(graphQLError(json) ?? `AniList request failed (${res.status}).`, res.status);
+    }
+    const payload = json as { data?: T | null } | null;
+    if (!payload || payload.data == null) {
+      throw new AniListError(graphQLError(json) ?? 'AniList returned an empty response.', 502);
+    }
+    return { rateLimited: false, data: payload.data };
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener('abort', onAbort);
   }
-
-  if (res.status === 429) return { rateLimited: true, waitMs: retryWaitMs(res.headers) };
-  if (res.status === 404) throw new AniListNotFoundError();
-
-  let json: unknown = null;
-  try {
-    json = await res.json();
-  } catch {
-    json = null;
-  }
-
-  if (!res.ok) {
-    throw new AniListError(graphQLError(json) ?? `AniList request failed (${res.status}).`, res.status);
-  }
-  const payload = json as { data?: T | null } | null;
-  if (!payload || payload.data == null) {
-    throw new AniListError(graphQLError(json) ?? 'AniList returned an empty response.', 502);
-  }
-  return { rateLimited: false, data: payload.data };
 }
 
 function requestGraphQL<T>(
@@ -509,12 +517,12 @@ export async function fetchLiveSearch(query: CatalogQuery, signal?: AbortSignal)
     load(variables),
   );
 
-  // A deep link to a page beyond the real result set: pages 2+ come back empty while the clamped
-  // page is 1, so fetch page 1 instead of showing a misleading empty state.
-  if (result.page !== variables.page && result.items.length === 0 && result.page === 1 && variables.page > 1) {
-    const firstVariables: BrowseVariables = { ...variables, page: 1 };
-    result = await cachedQuery<LiveSearchResult>(`search:${browseCacheKey(firstVariables)}`, TTL.search, signal, () =>
-      load(firstVariables),
+  // A deep link to a page beyond the real result set: pages 2+ come back empty while pageInfo clamps
+  // the page back to the last real one, so fetch that page instead of showing a misleading empty grid.
+  if (result.page !== variables.page && result.items.length === 0) {
+    const clamped: BrowseVariables = { ...variables, page: result.page };
+    result = await cachedQuery<LiveSearchResult>(`search:${browseCacheKey(clamped)}`, TTL.search, signal, () =>
+      load(clamped),
     );
   }
 
@@ -630,12 +638,9 @@ export interface LiveSeasonalResult {
 
 export async function fetchLiveSeasonal(season: AnimeSeason, year: number, signal?: AbortSignal): Promise<LiveSeasonalResult> {
   const result = await cachedQuery<LiveSeasonalResult>(`seasonal:${season}:${year}`, TTL.seasonal, signal, async () => {
-    const data = await requestGraphQL<{
-      first?: RawPage<RawMedia> | null;
-      second?: RawPage<{ id?: number | null }> | null;
-    }>(SEASONAL_QUERY, { season, year }, { signal });
-    const items = mapMediaList(data.first?.media, CARD_OPTIONS);
-    const pageInfo = resolvePageInfo(data.first?.pageInfo, data.second?.pageInfo, 1, 30);
+    const data = await requestGraphQL<{ Page?: RawPage<RawMedia> | null }>(SEASONAL_QUERY, { season, year }, { signal });
+    const items = mapMediaList(data.Page?.media, CARD_OPTIONS);
+    const pageInfo = resolvePageInfo(data.Page?.pageInfo, undefined, 1, 30);
     return { items, total: Math.max(pageInfo.total, items.length), capped: pageInfo.capped };
   });
   registerAll(result.items);

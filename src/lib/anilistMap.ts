@@ -166,6 +166,7 @@ export function extractAnimeId(idOrSlug: string): number | null {
     const id = Number(trimmed);
     return Number.isSafeInteger(id) && id > 0 ? id : null;
   }
+  if (/^-\d+$/.test(trimmed)) return null;
   const suffix = trimmed.match(/-(\d+)$/);
   if (suffix) {
     const id = Number(suffix[1]);
@@ -176,12 +177,12 @@ export function extractAnimeId(idOrSlug: string): number | null {
 
 /** Converts a slug without an id suffix into words suitable for an AniList title search. */
 export function slugToSearchText(idOrSlug: string): string {
-  return safeDecode(idOrSlug)
+  const base = safeDecode(idOrSlug)
     .trim()
-    .replace(/-\d+$/, '')
-    .replace(/[-_]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+    .replace(/-\d+$/, '');
+  // A bare numeric id is not a title; callers should resolve ids with `extractAnimeId` instead.
+  if (/^\d+$/.test(base)) return '';
+  return base.replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 /**
@@ -468,13 +469,15 @@ export function mapMedia(raw: RawMedia | null | undefined, options: MapMediaOpti
   }
 
   const characters: Character[] = [];
-  for (const character of raw.characters?.nodes ?? []) {
-    if (!character || typeof character.id !== 'number') continue;
-    characters.push({
-      id: character.id,
-      name: character.name?.full || 'Unknown',
-      image: character.image?.medium || null,
-    });
+  if (options.detailed) {
+    for (const character of raw.characters?.nodes ?? []) {
+      if (!character || typeof character.id !== 'number') continue;
+      characters.push({
+        id: character.id,
+        name: character.name?.full || 'Unknown',
+        image: character.image?.medium || null,
+      });
+    }
   }
 
   const trailer = raw.trailer && raw.trailer.site === 'youtube' && raw.trailer.id ? raw.trailer.id : null;

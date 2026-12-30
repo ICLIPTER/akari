@@ -89,18 +89,15 @@ query ($season: MediaSeason, $year: Int) {
 }`;
 
 /**
- * Seasonal line-up for /trending. The second alias re-runs the same filter with a single sort so
- * its page-2 pageInfo carries the true season size (multi-sort seasonal totals report the 5000 cap).
+ * Seasonal line-up for /trending. Seasonal queries are the slowest ones on AniList (cold runs have
+ * been observed taking 10–45 s), so this stays a single page with a single alias; the page-1 total
+ * is either the real season size or the 5000 cap, and the UI only ever claims "Top 30".
  */
 export const SEASONAL_QUERY = `${CARD_FRAGMENT}
 query ($season: MediaSeason, $year: Int) {
-  first: Page(page: 1, perPage: 30) {
+  Page(page: 1, perPage: 30) {
     pageInfo { total lastPage hasNextPage }
     media(type: ANIME, isAdult: false, format_not: MUSIC, season: $season, seasonYear: $year, sort: [TRENDING_DESC, POPULARITY_DESC]) { ...Card }
-  }
-  second: Page(page: 2, perPage: 30) {
-    pageInfo { total lastPage }
-    media(type: ANIME, isAdult: false, format_not: MUSIC, season: $season, seasonYear: $year, sort: [POPULARITY_DESC]) { id }
   }
 }`;
 
